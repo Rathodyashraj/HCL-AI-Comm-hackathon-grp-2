@@ -1,5 +1,6 @@
 import rateLimit from 'express-rate-limit';
 import { env } from '../config/env.js';
+import { business } from '../config/business.js';
 import { AppError, ErrorCode } from '../utils/errors.js';
 
 const tooMany = (_req, _res, next) =>
@@ -21,4 +22,31 @@ export const authLimiter = rateLimit({
   handler: tooMany,
 });
 
-// The per-user AI limiter (20 per minute) is added in Phase 7.
+/**
+ * AI routes: 20 requests per signed-in user per minute (in memory). Use after authenticate.
+ * Tests create their own small limiter with skipInTest: false.
+ */
+export function createAiLimiter({
+  limit = business.ai.requestsPerMinute,
+  windowMs = 60 * 1000,
+  skipInTest = true,
+} = {}) {
+  return rateLimit({
+    windowMs,
+    limit,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    keyGenerator: (req) => `user:${req.user.id}`,
+    skip: () => skipInTest && env.NODE_ENV === 'test',
+    handler: (_req, _res, next) =>
+      next(
+        new AppError(
+          ErrorCode.RATE_LIMITED,
+          `You can ask the AI assistants ${limit} questions a minute. Please wait a moment and try again.`,
+          429,
+        ),
+      ),
+  });
+}
+
+export const aiLimiter = createAiLimiter();

@@ -1,5 +1,6 @@
 import { business } from '../../src/config/business.js';
 import { lineTotal, sumPaise, withGst } from '../../src/utils/money.js';
+import { rematchInvoice } from '../../src/modules/invoices/invoiceMatch.js';
 import { LOCATIONS } from './organizations.js';
 import { addDays, addHours, date, inr, ist } from './helpers.js';
 
@@ -7,7 +8,7 @@ import { addDays, addHours, date, inr, ist } from './helpers.js';
 // REQ-2026-0431 -> PO-MI-26-00794 (20 each of VL-14, CV-24, DK-C1, EL-T2 = INR 15,06,000),
 // GRN-26-0211 on 16 Nov (60 units), GRN-26-0219 on 22 Nov (12 chairs), 8 chairs backordered
 // (promised 28 Nov, revised 5 Dec), invoices INV-26-7731 / 7742 / 7758 on 23 / 24 / 25 Nov.
-// Invoices are stored as PENDING_MATCH; the three-way match (Phase 6) sets their status.
+// Each invoice is run through the three-way match, which sets its status.
 
 const ORDER_LINES = [
   {
@@ -80,6 +81,7 @@ export async function seedHistory(db, { orgs, costCenters, users, suppliers }) {
       total: totals.total,
       hasOffContract: false,
       approvalRuleVersion: business.approvalMatrixVersion,
+      submissionRound: 1,
       submittedAt,
       decidedAt: step2DecidedAt,
       createdAt: ist('2026-11-09', '16:40'),
@@ -229,7 +231,7 @@ export async function seedHistory(db, { orgs, costCenters, users, suppliers }) {
     }));
     const t = withGst(sumPaise(invLines.map((l) => l.lineTotal)));
     const issueDate = date(inv.issueDate);
-    await db.invoice.create({
+    const created = await db.invoice.create({
       data: {
         organizationId: orgId,
         invoiceNo: inv.invoiceNo,
@@ -244,6 +246,8 @@ export async function seedHistory(db, { orgs, costCenters, users, suppliers }) {
         lines: { create: invLines },
       },
     });
+    // The three-way match sets MATCHED / ON_HOLD / MATCHED_PARTIAL from the PO and receipts.
+    await rematchInvoice(db, created.id);
   }
 
   // ---- Audit trail for the history, so the PO timeline has events ----

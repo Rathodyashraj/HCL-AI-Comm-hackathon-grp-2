@@ -1,10 +1,10 @@
 import { NavLink } from 'react-router-dom';
-import { hasAnyRole, useAuth } from '../../context/AuthContext.jsx';
-import { NAV_ITEMS } from './navItems.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { NAV_ITEMS, canOpen } from './navItems.js';
 
 export default function Sidebar() {
   const { user } = useAuth();
-  const items = NAV_ITEMS.filter((item) => hasAnyRole(user, item.roles));
+  const items = NAV_ITEMS.filter((item) => canOpen(user, item));
 
   return (
     <aside className="hidden w-56 shrink-0 border-r border-slate-200 bg-white md:block">

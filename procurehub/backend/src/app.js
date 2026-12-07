@@ -7,6 +7,13 @@ import { env } from './config/env.js';
 import { maskText } from './utils/mask.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { catalogRouter } from './modules/catalog/catalog.routes.js';
+import { cartRouter } from './modules/cart/cart.routes.js';
+import { requisitionsRouter } from './modules/requisitions/requisitions.routes.js';
+import { approvalsRouter } from './modules/approvals/approvals.routes.js';
+import { purchasingRouter } from './modules/purchasing/purchasing.routes.js';
+import { notificationsRouter } from './modules/notifications/notifications.routes.js';
+import { invoicesRouter } from './modules/invoices/invoices.routes.js';
 
 // Request log line with GSTIN/PAN/email/mobile masked in the URL.
 morgan.token('safe-url', (req) => maskText(req.originalUrl));
@@ -26,6 +33,13 @@ export function createApp() {
   });
 
   app.use('/api', authRouter);
+  app.use('/api/catalog', catalogRouter);
+  app.use('/api/cart', cartRouter);
+  app.use('/api/requisitions', requisitionsRouter);
+  app.use('/api/approvals', approvalsRouter);
+  app.use('/api/purchase-orders', purchasingRouter);
+  app.use('/api/notifications', notificationsRouter);
+  app.use('/api/invoices', invoicesRouter);
 
   app.use(notFound);
   app.use(errorHandler);

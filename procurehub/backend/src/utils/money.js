@@ -36,3 +36,33 @@ export function withGst(subtotalPaise, rateBp = business.gstRateBp) {
   const gst = gstOn(subtotalPaise, rateBp);
   return { subtotal: subtotalPaise, gst, total: subtotalPaise + gst };
 }
+
+/** BigInt paise -> JS number of paise for JSON responses (safe up to INR 90 trillion). */
+export function paiseToNumber(paise) {
+  const n = Number(paise);
+  if (!Number.isSafeInteger(n)) throw new RangeError(`Amount out of range: ${paise}`);
+  return n;
+}
+
+/** BigInt paise -> exact rupee string with 2 decimals: 5270000n -> "52700.00". */
+export function paiseToRupees(paise) {
+  const sign = paise < 0n ? '-' : '';
+  const abs = paise < 0n ? -paise : paise;
+  return `${sign}${abs / 100n}.${String(abs % 100n).padStart(2, '0')}`;
+}
+
+/** Indian digit grouping for a string of digits: "1506000" -> "15,06,000". */
+function groupIndian(digits) {
+  if (digits.length <= 3) return digits;
+  const head = digits.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',');
+  return `${head},${digits.slice(-3)}`;
+}
+
+/** Text for messages: 210800000n -> "INR 21,08,000"; paise shown only when non-zero. */
+export function formatINR(paise) {
+  const sign = paise < 0n ? '-' : '';
+  const abs = paise < 0n ? -paise : paise;
+  const rest = abs % 100n;
+  const decimals = rest === 0n ? '' : `.${String(rest).padStart(2, '0')}`;
+  return `${sign}INR ${groupIndian(String(abs / 100n))}${decimals}`;
+}

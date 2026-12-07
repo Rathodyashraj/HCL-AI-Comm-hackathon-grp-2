@@ -338,7 +338,7 @@ model CartItem {
 model Requisition {
   id                  String            @id @default(uuid()) @db.Uuid
   organizationId      String            @map("organization_id") @db.Uuid
-  reqNo               String            @map("req_no")
+  reqNo               String?           @map("req_no") // issued on first submit
   requesterId         String            @map("requester_id") @db.Uuid
   costCenterId        String            @map("cost_center_id") @db.Uuid
   deliveryLocation    String            @map("delivery_location")
@@ -351,6 +351,7 @@ model Requisition {
   hasOffContract      Boolean           @default(false) @map("has_off_contract")
   approvalRuleVersion String?           @map("approval_rule_version")
   autoApproved        Boolean           @default(false) @map("auto_approved")
+  submissionRound     Int               @default(0) @map("submission_round") // +1 on every submit
   submittedAt         DateTime?         @map("submitted_at")
   decidedAt           DateTime?         @map("decided_at")
   createdAt           DateTime          @default(now()) @map("created_at")
@@ -415,6 +416,7 @@ model ApprovalStep {
   id             String        @id @default(uuid()) @db.Uuid
   organizationId String        @map("organization_id") @db.Uuid
   requisitionId  String        @map("requisition_id") @db.Uuid
+  round          Int           @default(1) // submission round; a resubmit after send-back starts a new round
   stepNo         Int           @map("step_no")
   approverTitle  ApproverTitle @map("approver_title")
   approverId     String?       @map("approver_id") @db.Uuid // who decided
@@ -430,7 +432,7 @@ model ApprovalStep {
   requisition  Requisition  @relation(fields: [requisitionId], references: [id], onDelete: Cascade)
   approver     User?        @relation(fields: [approverId], references: [id])
 
-  @@unique([requisitionId, stepNo])
+  @@unique([requisitionId, round, stepNo])
   @@index([organizationId, status, approverTitle])
   @@map("approval_steps")
 }

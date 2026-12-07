@@ -29,6 +29,17 @@ const envSchema = z.object({
   JWT_SECRET: z
     .string()
     .min(32, 'JWT_SECRET must be at least 32 characters (use a long random string)'),
+  // AI. With AI_ENABLED=false (or no key) every AI call returns its fallback straight away.
+  AI_ENABLED: z
+    .preprocess(
+      blankToUndefined,
+      z.enum(['true', 'false'], 'AI_ENABLED must be true or false').default('true'),
+    )
+    .transform((v) => v === 'true'),
+  GEMINI_API_KEY: z.preprocess(blankToUndefined, z.string().min(10).optional()),
+  GEMINI_MODEL: z.preprocess(blankToUndefined, z.string().default('gemini-2.5-flash')),
+  EMBEDDING_MODEL: z.preprocess(blankToUndefined, z.string().default('Xenova/bge-small-en-v1.5')),
+  MODEL_CACHE_DIR: z.preprocess(blankToUndefined, z.string().optional()),
   DATABASE_URL: postgresUrl,
   DATABASE_ADMIN_URL: postgresUrl,
   TEST_DATABASE_URL: optionalPostgresUrl,

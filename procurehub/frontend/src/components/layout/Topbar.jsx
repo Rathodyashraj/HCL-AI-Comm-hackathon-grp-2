@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import Button from '../ui/Button.jsx';
+import NotificationBell from './NotificationBell.jsx';
 
 const ROLE_LABELS = {
   BUYER: 'Buyer',
@@ -16,7 +17,6 @@ const TITLE_LABELS = {
   PROCUREMENT_MANAGER: 'Procurement manager',
 };
 
-// The notification bell is added in Phase 5.
 export default function Topbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -37,6 +37,7 @@ export default function Topbar() {
         {user.organization.legalName}
       </span>
       <div className="flex items-center gap-3">
+        <NotificationBell />
         <div className="text-right leading-tight">
           <p className="text-sm font-medium text-slate-800">{user.name}</p>
           <p className="text-xs text-slate-500">{role}</p>

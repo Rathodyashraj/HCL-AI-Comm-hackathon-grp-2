@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import FixedOrderSequencer from './tests/helpers/sequencer.js';
 
 export default defineConfig({
   test: {
@@ -8,6 +9,7 @@ export default defineConfig({
     globalSetup: ['tests/helpers/globalSetup.js'],
     // Test files share one database, so run them one at a time.
     fileParallelism: false,
+    sequence: { sequencer: FixedOrderSequencer },
     testTimeout: 20000,
   },
 });

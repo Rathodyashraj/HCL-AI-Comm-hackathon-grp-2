@@ -94,6 +94,20 @@ describe('seed data matches the brief', () => {
     ]);
   });
 
+  it('the three-way match sets Matched / On hold +2.0% / Matched partial', async () => {
+    const invoices = await withOrg(meridian.id, (tx) =>
+      tx.invoice.findMany({ orderBy: { invoiceNo: 'asc' } }),
+    );
+    expect(invoices.map((i) => [i.invoiceNo, i.status, i.varianceBp])).toEqual([
+      ['INV-26-7731', 'MATCHED', 0],
+      ['INV-26-7742', 'ON_HOLD', 200],
+      ['INV-26-7758', 'MATCHED_PARTIAL', 0],
+    ]);
+    expect(invoices[1].holdReason).toBe(
+      'DK-C1 billed at INR 7,650 against INR 7,500 on the PO (+2.0%), above the 1% tolerance.',
+    );
+  });
+
   it('the next requisition number will be REQ-2026-0457', async () => {
     const counter = await withOrg(meridian.id, (tx) =>
       tx.counter.findFirstOrThrow({ where: { key: 'REQ', year: 2026 } }),
