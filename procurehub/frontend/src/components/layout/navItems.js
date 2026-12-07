@@ -8,6 +8,11 @@ export const NAV_ITEMS = [
   { to: '/approvals', label: 'Approvals', roles: ['APPROVER', 'MANAGER'] },
   { to: '/orders', label: 'Purchase orders', roles: ['BUYER', 'FINANCE'] },
   { to: '/invoices', label: 'Invoices', roles: ['FINANCE'], titles: ['FINANCE_CONTROLLER', 'CFO'] },
+  {
+    to: '/ask',
+    label: 'Ask ProcureHub',
+    roles: ['BUYER', 'APPROVER', 'MANAGER', 'FINANCE', 'ADMIN'],
+  },
   { to: '/admin/documents', label: 'Documents', roles: ['ADMIN'] },
 ];
 

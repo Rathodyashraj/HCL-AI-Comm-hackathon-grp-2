@@ -10,6 +10,7 @@ import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import Spinner from '../../components/ui/Spinner.jsx';
 import Textarea from '../../components/ui/Textarea.jsx';
+import Pagination from '../../components/ui/Pagination.jsx';
 import { OrderLines, Totals } from '../../components/requisitions/PreviewPanels.jsx';
 
 const TABS = [
@@ -29,16 +30,17 @@ export default function ApprovalsInboxPage() {
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') === 'DECIDED' ? 'DECIDED' : 'OPEN';
   const selectedId = params.get('step');
+  const page = Number(params.get('page')) || 1;
   const [inbox, setInbox] = useState(null);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
 
   const loadInbox = useCallback(() => {
     setError(null);
-    return getInbox({ status: tab, size: 50 })
+    return getInbox({ status: tab, page, size: 20 })
       .then(setInbox)
       .catch((err) => setError(errorMessage(err)));
-  }, [tab]);
+  }, [tab, page]);
 
   useEffect(() => {
     setInbox(null);
@@ -69,7 +71,9 @@ export default function ApprovalsInboxPage() {
             type="button"
             role="tab"
             aria-selected={tab === t.value}
-            onClick={() => select({ tab: t.value === 'OPEN' ? null : t.value, step: null })}
+            onClick={() =>
+              select({ tab: t.value === 'OPEN' ? null : t.value, step: null, page: null })
+            }
             className={`rounded-full px-4 py-1.5 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 ${
               tab === t.value
                 ? 'bg-indigo-600 text-white'
@@ -157,6 +161,17 @@ export default function ApprovalsInboxPage() {
               </li>
             ))}
           </ul>
+          {inbox && (
+            <div className="mt-3">
+              <Pagination
+                page={inbox.page}
+                totalPages={inbox.totalPages}
+                total={inbox.total}
+                label="requests"
+                onPage={(p) => select({ page: String(p), step: null })}
+              />
+            </div>
+          )}
         </div>
 
         <div className="lg:col-span-3">

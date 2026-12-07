@@ -27,10 +27,58 @@ const item = (sku, name, category, tiers, stock, leadTimeDays, listPrice, unit =
   leadTimeDays,
   tiers: tiers.map(([minQty, price]) => ({ minQty, unitPrice: p(price) })),
 });
-const VL14 = item('VL-14', 'Vertex Business Laptop 14', 'Laptops', [[1, 54900], [10, 52700], [50, 50500]], 120, 3, 62000);
-const CV24 = item('CV-24', 'ClearView 24 Monitor', 'Monitors', [[1, 9400], [10, 8900], [50, 8500]], 85, 3, 10900);
-const DKC1 = item('DK-C1', 'DockPro USB-C Dock', 'Docks', [[1, 7900], [10, 7500], [50, 7200]], 40, 3, 8900);
-const ELT2 = item('EL-T2', 'ErgoLite Task Chair', 'Chairs', [[1, 6600], [10, 6200], [50, 5900]], 12, 10, 7400);
+const VL14 = item(
+  'VL-14',
+  'Vertex Business Laptop 14',
+  'Laptops',
+  [
+    [1, 54900],
+    [10, 52700],
+    [50, 50500],
+  ],
+  120,
+  3,
+  62000,
+);
+const CV24 = item(
+  'CV-24',
+  'ClearView 24 Monitor',
+  'Monitors',
+  [
+    [1, 9400],
+    [10, 8900],
+    [50, 8500],
+  ],
+  85,
+  3,
+  10900,
+);
+const DKC1 = item(
+  'DK-C1',
+  'DockPro USB-C Dock',
+  'Docks',
+  [
+    [1, 7900],
+    [10, 7500],
+    [50, 7200],
+  ],
+  40,
+  3,
+  8900,
+);
+const ELT2 = item(
+  'EL-T2',
+  'ErgoLite Task Chair',
+  'Chairs',
+  [
+    [1, 6600],
+    [10, 6200],
+    [50, 5900],
+  ],
+  12,
+  10,
+  7400,
+);
 const HS200 = item('HS-H200', 'ClearTalk H200 Headset', 'Headsets', [[1, 3450]], 60, 5, 3900);
 
 const need = (category, quantity, maxUnitPrice = null) => ({
@@ -57,7 +105,11 @@ describe('AI-A compose: Pune request (scenario 13)', () => {
   const answer = compose(
     [need('Laptops', 20), need('Monitors', 20), need('Docks', 20), need('Chairs', 20)],
     [[VL14], [CV24], [DKC1], [ELT2]],
-    { amount: p(1600000), source: 'STATED', costCenter: { code: 'CC-PUN-IT', remaining: p(1850000) } },
+    {
+      amount: p(1600000),
+      source: 'STATED',
+      costCenter: { code: 'CC-PUN-IT', remaining: p(1850000) },
+    },
     { requiredBy: new Date('2026-12-16T00:00:00.000Z'), location: 'Pune office' },
   );
 
@@ -155,7 +207,11 @@ describe('AI-A price limits', () => {
   });
 
   it('nothing on contract -> unmatched with a quote-request offer', () => {
-    const answer = compose([need('Projectors', 2)], [[]], { amount: null, source: 'NONE', costCenter: null });
+    const answer = compose([need('Projectors', 2)], [[]], {
+      amount: null,
+      source: 'NONE',
+      costCenter: null,
+    });
     expect(answer.unmatched[0]).toMatchObject({ need: 'projectors', closest: null });
     expect(answer.recommendations).toEqual([]);
   });
@@ -168,8 +224,14 @@ describe('AI-A budget', () => {
       source: 'COST_CENTER',
       costCenter: { code: 'CC-PUN-IT', remaining: p(1850000) },
     });
-    expect(answer).toMatchObject({ orderSubtotal: 2108000, withinBudget: false, budgetDifference: -258000 });
-    expect(answer.warnings.some((w) => w.includes('Try fewer units or a cheaper contract item'))).toBe(true);
+    expect(answer).toMatchObject({
+      orderSubtotal: 2108000,
+      withinBudget: false,
+      budgetDifference: -258000,
+    });
+    expect(
+      answer.warnings.some((w) => w.includes('Try fewer units or a cheaper contract item')),
+    ).toBe(true);
   });
 
   it('stated budget fits but the cost center does not: warns that submit would be blocked', () => {
@@ -201,19 +263,25 @@ describe('AI-A clarifying question (scenario 15)', () => {
   });
   it('plain items, no location, several needs', () => {
     expect(
-      clarifyingQuestion({ needs: [need('Laptops', null), need('Chairs', null)], units: ['each', 'each'], location: null }),
+      clarifyingQuestion({
+        needs: [need('Laptops', null), need('Chairs', null)],
+        units: ['each', 'each'],
+        location: null,
+      }),
     ).toBe('How many laptops and chairs do you need?');
   });
   it('a bare city becomes "<city> office"', () => {
-    expect(clarifyingQuestion({ needs: [need('Paper', null)], units: ['box'], location: 'Pune' })).toBe(
-      'How many boxes of paper does the Pune office need?',
-    );
+    expect(
+      clarifyingQuestion({ needs: [need('Paper', null)], units: ['box'], location: 'Pune' }),
+    ).toBe('How many boxes of paper does the Pune office need?');
   });
 });
 
 describe('AI-A number grounding', () => {
   it('reads Indian amounts and words', () => {
-    const n = numbersInText('20 seats, budget 16 lakh (INR 16,00,000), under ₹3,000 each, 2.5k, a dozen');
+    const n = numbersInText(
+      '20 seats, budget 16 lakh (INR 16,00,000), under ₹3,000 each, 2.5k, a dozen',
+    );
     for (const v of [20, 1600000, 3000, 2500, 12, 1]) expect(n.has(v)).toBe(true);
   });
 
@@ -228,7 +296,9 @@ describe('AI-A number grounding', () => {
       location: null,
       missing: [],
     };
-    const { extract: out, dropped } = groundExtract(extract, ['20 laptops and some paper, budget 16 lakh']);
+    const { extract: out, dropped } = groundExtract(extract, [
+      '20 laptops and some paper, budget 16 lakh',
+    ]);
     expect(out.needs[0]).toMatchObject({ quantity: 20, maxUnitPrice: null });
     expect(out.needs[1].quantity).toBeNull();
     expect(out.budget).toBe(1600000);
@@ -237,13 +307,17 @@ describe('AI-A number grounding', () => {
 
   it('uses earlier messages of the session too', () => {
     const extract = {
-      needs: [{ category: 'Paper', keywords: ['paper'], quantity: 25, maxUnitPrice: null, specs: [] }],
+      needs: [
+        { category: 'Paper', keywords: ['paper'], quantity: 25, maxUnitPrice: null, specs: [] },
+      ],
       budget: null,
       requiredBy: null,
       location: null,
       missing: [],
     };
-    expect(groundExtract(extract, ['Order paper for Pune', '25 boxes']).extract.needs[0].quantity).toBe(25);
+    expect(
+      groundExtract(extract, ['Order paper for Pune', '25 boxes']).extract.needs[0].quantity,
+    ).toBe(25);
   });
 
   it('rejects zero, fractions and absurd quantities', () => {
@@ -279,6 +353,10 @@ describe('AI-A helpers', () => {
   });
 
   it('fallback results are priced by code at the quantity', () => {
-    expect(toCatalogResults([VL14], 50)[0]).toMatchObject({ sku: 'VL-14', unitPrice: 50500, quantity: 50 });
+    expect(toCatalogResults([VL14], 50)[0]).toMatchObject({
+      sku: 'VL-14',
+      unitPrice: 50500,
+      quantity: 50,
+    });
   });
 });

@@ -17,7 +17,9 @@
     "db:reset": "npm run db:reset -w backend",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "ai:ping": "npm run ai:ping -w backend"
+    "ai:ping": "npm run ai:ping -w backend",
+    "ai:retrieval-check": "npm run ai:retrieval-check -w backend",
+    "demo:check": "npm run demo:check -w backend"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

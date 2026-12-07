@@ -55,7 +55,7 @@ const companySchema = z
     address: z
       .string()
       .trim()
-      .min(10, 'Enter the registered address.')
+      .min(10, 'Address must be at least 10 characters. Include street, city and PIN code.')
       .max(500, 'Address is too long.'),
     paymentTermsDays: z.coerce
       .number()

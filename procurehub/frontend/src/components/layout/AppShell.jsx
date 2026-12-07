@@ -1,7 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import Alert from '../ui/Alert.jsx';
-import Sidebar from './Sidebar.jsx';
+import Sidebar, { MobileNav } from './Sidebar.jsx';
 import Topbar from './Topbar.jsx';
 
 export default function AppShell() {
@@ -13,6 +13,7 @@ export default function AppShell() {
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar />
+        <MobileNav />
         {pending && (
           <Alert
             tone="warning"
@@ -24,7 +25,7 @@ export default function AppShell() {
             are not available.
           </Alert>
         )}
-        <main className="flex-1 p-6">
+        <main className="flex-1 p-4 sm:p-6">
           <Outlet />
         </main>
       </div>

@@ -52,10 +52,10 @@ Expected: `clarifyingQuestion` "How many boxes of paper does the Pune office nee
 
 ## Settings
 
-| Setting | Value |
-| --- | --- |
-| Model calls per request | 2 (extract, choose); choose is skipped when no need has candidates |
-| Timeout / retry | 8 s per call, one retry on invalid JSON, 429 or 5xx, then fallback |
-| Shortlist size | 5 contract items per need (`business.ai.assistant.shortlistSize`) |
-| Near-limit rule | closest item kept and flagged when at most 2% above the buyer's limit, else unmatched (`nearLimitBp`) |
-| Session memory | last 3 turns, 30 minutes, in memory |
+| Setting                 | Value                                                                                                 |
+| ----------------------- | ----------------------------------------------------------------------------------------------------- |
+| Model calls per request | 2 (extract, choose); choose is skipped when no need has candidates                                    |
+| Timeout / retry         | 8 s per call, one retry on invalid JSON, 429 or 5xx, then fallback                                    |
+| Shortlist size          | 5 contract items per need (`business.ai.assistant.shortlistSize`)                                     |
+| Near-limit rule         | closest item kept and flagged when at most 2% above the buyer's limit, else unmatched (`nearLimitBp`) |
+| Session memory          | last 3 turns, 30 minutes, in memory                                                                   |

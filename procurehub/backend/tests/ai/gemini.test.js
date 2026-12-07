@@ -24,6 +24,7 @@ import { createAiLimiter } from '../../src/middleware/rateLimit.js';
 import { errorHandler } from '../../src/middleware/errorHandler.js';
 import { disconnectAll, prismaAdmin } from '../../src/db/prisma.js';
 import { installFakeGemini } from '../helpers/fakeGemini.js';
+import { useTopicEmbedder } from '../helpers/topicEmbedder.js';
 
 const schema = z.object({ reply: z.string(), ok: z.boolean() });
 const VALID = { reply: 'Hello from the fake model', ok: true };
@@ -247,7 +248,8 @@ describe('AI rate limit', () => {
 });
 
 describe('embeddings (with a fake model)', () => {
-  afterEach(() => setEmbedder(null));
+  // Back to the offline topic embedder the other tests use.
+  afterEach(() => useTopicEmbedder());
 
   it('adds the bge query prefix to search queries only', async () => {
     const seen = [];

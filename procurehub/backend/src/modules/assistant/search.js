@@ -15,10 +15,7 @@ export function keywordsFromText(text) {
   const words = String(text ?? '')
     .toLowerCase()
     .match(/[a-z][a-z0-9-]*/g);
-  return [...new Set((words ?? []).filter((w) => w.length > 1 && !STOP_WORDS.has(w)))].slice(
-    0,
-    12,
-  );
+  return [...new Set((words ?? []).filter((w) => w.length > 1 && !STOP_WORDS.has(w)))].slice(0, 12);
 }
 
 /** A safe OR prefix query for to_tsquery: ["laptop","dock"] -> "laptop:* | dock:*". */

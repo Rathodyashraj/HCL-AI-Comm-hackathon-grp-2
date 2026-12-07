@@ -14,6 +14,7 @@ import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Spinner from '../../components/ui/Spinner.jsx';
 import Textarea from '../../components/ui/Textarea.jsx';
+import Pagination from '../../components/ui/Pagination.jsx';
 
 const STATUS = {
   MATCHED: ['green', 'Matched'],
@@ -34,6 +35,7 @@ const FILTERS = [
 export default function InvoicesPage() {
   const [params, setParams] = useSearchParams();
   const filter = params.get('status') ?? 'OPEN';
+  const page = Number(params.get('page')) || 1;
   const [summary, setSummary] = useState(null);
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
@@ -45,14 +47,14 @@ export default function InvoicesPage() {
     try {
       const [s, list] = await Promise.all([
         getInvoiceSummary(),
-        listInvoices({ status: filter === 'ALL' ? undefined : filter, size: 50 }),
+        listInvoices({ status: filter === 'ALL' ? undefined : filter, page, size: 20 }),
       ]);
       setSummary(s);
       setData(list);
     } catch (err) {
       setError(errorMessage(err));
     }
-  }, [filter]);
+  }, [filter, page]);
 
   useEffect(() => {
     load();
@@ -171,6 +173,21 @@ export default function InvoicesPage() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {data && (
+        <Pagination
+          page={data.page}
+          totalPages={data.totalPages}
+          total={data.total}
+          label="invoices"
+          onPage={(p) => {
+            setExpanded(null);
+            const next = new URLSearchParams(params);
+            next.set('page', String(p));
+            setParams(next, { replace: true });
+          }}
+        />
       )}
     </div>
   );

@@ -37,7 +37,7 @@ const envSchema = z.object({
     )
     .transform((v) => v === 'true'),
   GEMINI_API_KEY: z.preprocess(blankToUndefined, z.string().min(10).optional()),
-  GEMINI_MODEL: z.preprocess(blankToUndefined, z.string().default('gemini-2.5-flash')),
+  GEMINI_MODEL: z.preprocess(blankToUndefined, z.string().default('gemini-3.5-flash-lite')),
   EMBEDDING_MODEL: z.preprocess(blankToUndefined, z.string().default('Xenova/bge-small-en-v1.5')),
   MODEL_CACHE_DIR: z.preprocess(blankToUndefined, z.string().optional()),
   DATABASE_URL: postgresUrl,

@@ -5,6 +5,7 @@ import { seedOrganizations } from './organizations.js';
 import { seedCatalog } from './catalog.js';
 import { seedApprovalRules } from './approvalRules.js';
 import { seedHistory } from './history.js';
+import { seedKnowledge } from './knowledge.js';
 
 export async function seed(db, log = console.log) {
   const ctx = {};
@@ -24,6 +25,8 @@ export async function seed(db, log = console.log) {
   log('  - order history, receipts, invoices, counters');
   await seedHistory(db, ctx);
 
-  // Knowledge documents are added in Phase 9 (seed/knowledge.js).
+  log('  - knowledge documents (chunk + embed)');
+  Object.assign(ctx, await seedKnowledge(db, ctx, log));
+
   return ctx;
 }

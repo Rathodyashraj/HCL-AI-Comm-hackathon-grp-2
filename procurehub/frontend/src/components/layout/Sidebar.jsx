@@ -31,3 +31,31 @@ export default function Sidebar() {
     </aside>
   );
 }
+
+/** Below the md breakpoint the sidebar is hidden; this scrollable bar replaces it. */
+export function MobileNav() {
+  const { user } = useAuth();
+  const items = NAV_ITEMS.filter((item) => canOpen(user, item));
+  return (
+    <nav
+      aria-label="Main"
+      className="flex gap-1 overflow-x-auto border-b border-slate-200 bg-white px-3 py-2 md:hidden"
+    >
+      {items.map((item) => (
+        <NavLink
+          key={item.to}
+          to={item.to}
+          className={({ isActive }) =>
+            `whitespace-nowrap rounded-md px-3 py-1.5 text-sm ${
+              isActive
+                ? 'bg-indigo-50 font-medium text-indigo-700'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`
+          }
+        >
+          {item.label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}

@@ -156,7 +156,11 @@ async function runPipeline(user, context, message, earlierTurns, progress) {
   const budget = stated
     ? { amount: stated, source: 'STATED', costCenter: context.costCenter }
     : context.costCenter
-      ? { amount: context.costCenter.remaining, source: 'COST_CENTER', costCenter: context.costCenter }
+      ? {
+          amount: context.costCenter.remaining,
+          source: 'COST_CENTER',
+          costCenter: context.costCenter,
+        }
       : { amount: null, source: 'NONE', costCenter: null };
 
   // Price limits, then model call 2 on the needs that have something to choose from.

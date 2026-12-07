@@ -10,3 +10,6 @@ coverage/
 
 # Downloaded AI models
 backend/.cache/
+
+# Uploaded knowledge documents
+backend/storage/

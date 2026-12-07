@@ -27,7 +27,21 @@ export const business = Object.freeze({
     temperature: 0.2,
     requestsPerMinute: 20, // per user, on the AI routes
     embeddingDimensions: 384,
-    retrieval: Object.freeze({ topK: 5, highScore: 0.8, minScore: 0.65 }),
+    // AI-B knowledge assistant. Scores are cosine similarity (0 to 1) with bge-small-en-v1.5.
+    // Tuned on the evidence questions (docs/ai-evidence/retrieval-settings.md): this model
+    // scores relevant matches 0.68 to 0.87 and off-topic questions up to about 0.66, so the
+    // brief's 0.80 "high" was lowered to 0.67; the 0.65 "not found" cut-off is kept.
+    retrieval: Object.freeze({
+      topK: 5, // chunks retrieved and sent to the model
+      highScore: 0.67, // top score at or above this (and directly stated) -> HIGH confidence
+      minScore: 0.65, // top score below this -> "not found", without calling the model
+      chunkTokens: 400, // longer sections are split...
+      overlapTokens: 50, // ...with this much overlap; each piece keeps its heading
+      sessionTurns: 3, // earlier questions kept for follow-ups
+      sessionTtlMinutes: 30,
+      maxSessions: 1000,
+      uploadMaxBytes: 5 * 1024 * 1024, // admin document upload
+    }),
     assistant: Object.freeze({
       shortlistSize: 5, // contract items per need sent to the model to choose from
       fallbackResults: 10, // catalogue results shown when the assistant falls back

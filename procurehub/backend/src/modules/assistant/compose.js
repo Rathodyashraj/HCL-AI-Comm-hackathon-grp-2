@@ -24,8 +24,7 @@ export function rupeeAmountToPaise(amount) {
 }
 
 /** "laptops", "keyboards and mice", or the first keyword. */
-export const needLabel = (need) =>
-  (need.category ?? need.keywords?.[0] ?? 'item').toLowerCase();
+export const needLabel = (need) => (need.category ?? need.keywords?.[0] ?? 'item').toLowerCase();
 
 /** Adds the tier price at the need's quantity and the stock status to a search candidate. */
 function priced(candidate, quantity) {

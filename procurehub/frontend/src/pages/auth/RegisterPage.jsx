@@ -83,7 +83,12 @@ export default function RegisterPage() {
       value: form[section][field],
       error: errorFor(key),
       onChange: (e) => update(key, upper ? e.target.value.toUpperCase().trim() : e.target.value),
-      onBlur: () => setTouched((t) => ({ ...t, [key]: true })),
+      // Leaving a field shows its error only once something was typed. Otherwise the error for
+      // the auto-focused first field would appear on mousedown of "Next" and push the button
+      // away before the click lands. Empty fields get their errors when Next is pressed.
+      onBlur: (e) => {
+        if (e.target.value !== '') setTouched((t) => ({ ...t, [key]: true }));
+      },
     };
   };
 

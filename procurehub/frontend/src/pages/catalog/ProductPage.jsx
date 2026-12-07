@@ -126,9 +126,19 @@ export default function ProductPage() {
               </tbody>
             </table>
             <p className="mt-4 text-sm text-slate-500">
-              {item.datasheet
-                ? 'Datasheet: ask ProcureHub about this product to read it.'
-                : 'No datasheet has been published for this item yet.'}
+              {item.datasheet ? (
+                <>
+                  A datasheet is published for this item.{' '}
+                  <Link
+                    to={`/ask?q=${encodeURIComponent(`What does the ${item.name} datasheet say about its warranty?`)}`}
+                    className="font-medium text-indigo-700 hover:underline"
+                  >
+                    Ask ProcureHub about it
+                  </Link>
+                </>
+              ) : (
+                'No datasheet has been published for this item yet.'
+              )}
             </p>
           </Card>
         </div>

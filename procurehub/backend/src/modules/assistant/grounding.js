@@ -38,7 +38,8 @@ const MULTIPLIERS = [
 ];
 
 // "16,00,000", "1600000", "3,000.50", "1.6", each optionally followed by a unit word.
-const NUMBER = /(\d{1,3}(?:,\d{2,3})+|\d+)(\.\d+)?\s*(crores?|cr|lakhs?|lacs?|l|million|mn|thousand|k)?\b/gi;
+const NUMBER =
+  /(\d{1,3}(?:,\d{2,3})+|\d+)(\.\d+)?\s*(crores?|cr|lakhs?|lacs?|l|million|mn|thousand|k)?\b/gi;
 
 /** Every number written in the text, with lakh/crore/k expanded: "16 lakh" -> 1600000. */
 export function numbersInText(text) {

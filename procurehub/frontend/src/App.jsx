@@ -6,7 +6,8 @@ import { accessFor } from './components/layout/navItems.js';
 import LoginPage from './pages/auth/LoginPage.jsx';
 import RegisterPage from './pages/auth/RegisterPage.jsx';
 import ForbiddenPage from './pages/ForbiddenPage.jsx';
-import PlaceholderPage from './pages/PlaceholderPage.jsx';
+import AskProcureHubPage from './pages/knowledge/AskProcureHubPage.jsx';
+import DocumentsPage from './pages/admin/DocumentsPage.jsx';
 import CatalogPage from './pages/catalog/CatalogPage.jsx';
 import ProductPage from './pages/catalog/ProductPage.jsx';
 import CartPage from './pages/cart/CartPage.jsx';
@@ -55,10 +56,8 @@ export default function App() {
         <Route path="orders" element={guarded('/orders', <OrderListPage />)} />
         <Route path="orders/:id" element={guarded('/orders', <OrderDetailPage />)} />
         <Route path="invoices" element={guarded('/invoices', <InvoicesPage />)} />
-        <Route
-          path="admin/documents"
-          element={guarded('/admin/documents', <PlaceholderPage title="Documents" phase={9} />)}
-        />
+        <Route path="ask" element={guarded('/ask', <AskProcureHubPage />)} />
+        <Route path="admin/documents" element={guarded('/admin/documents', <DocumentsPage />)} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

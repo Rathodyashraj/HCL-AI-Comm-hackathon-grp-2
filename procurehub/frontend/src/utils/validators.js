@@ -131,8 +131,9 @@ export function validateCompany(c) {
     errors['company.state'] =
       `The GSTIN starts with ${c.gstin.slice(0, 2)}, which is ${stateForGstin(c.gstin)}, not ${c.state}.`;
   }
-  if (!c.address || c.address.trim().length < 10)
-    errors['company.address'] = 'Enter the registered address.';
+  if (!c.address || !c.address.trim()) errors['company.address'] = 'Enter the registered address.';
+  else if (c.address.trim().length < 10)
+    errors['company.address'] = 'Address must be at least 10 characters. Include street, city and PIN code.';
   if (!PAYMENT_TERMS.includes(Number(c.paymentTermsDays))) {
     errors['company.paymentTermsDays'] = 'Choose payment terms.';
   }
