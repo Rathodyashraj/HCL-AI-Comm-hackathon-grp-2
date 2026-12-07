@@ -17,6 +17,7 @@ import ApprovalsInboxPage from './pages/approvals/ApprovalsInboxPage.jsx';
 import OrderListPage from './pages/orders/OrderListPage.jsx';
 import OrderDetailPage from './pages/orders/OrderDetailPage.jsx';
 import InvoicesPage from './pages/invoices/InvoicesPage.jsx';
+import BuyingAssistantPage from './pages/assistant/BuyingAssistantPage.jsx';
 
 /** "/" sends each user to their role's home page. */
 function HomeRedirect() {
@@ -44,6 +45,7 @@ export default function App() {
         <Route path="forbidden" element={<ForbiddenPage />} />
         <Route path="catalog" element={guarded('/catalog', <CatalogPage />)} />
         <Route path="catalog/:sku" element={guarded('/catalog', <ProductPage />)} />
+        <Route path="assistant" element={guarded('/assistant', <BuyingAssistantPage />)} />
         <Route path="cart" element={guarded('/cart', <CartPage />)} />
         <Route path="requisitions" element={guarded('/requisitions', <RequisitionListPage />)} />
         <Route path="requisitions/new" element={guarded('/requisitions', <NewRequisitionPage />)} />

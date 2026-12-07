@@ -14,6 +14,7 @@ import { approvalsRouter } from './modules/approvals/approvals.routes.js';
 import { purchasingRouter } from './modules/purchasing/purchasing.routes.js';
 import { notificationsRouter } from './modules/notifications/notifications.routes.js';
 import { invoicesRouter } from './modules/invoices/invoices.routes.js';
+import { assistantRouter } from './modules/assistant/assistant.routes.js';
 
 // Request log line with GSTIN/PAN/email/mobile masked in the URL.
 morgan.token('safe-url', (req) => maskText(req.originalUrl));
@@ -40,6 +41,7 @@ export function createApp() {
   app.use('/api/purchase-orders', purchasingRouter);
   app.use('/api/notifications', notificationsRouter);
   app.use('/api/invoices', invoicesRouter);
+  app.use('/api/ai', assistantRouter);
 
   app.use(notFound);
   app.use(errorHandler);
