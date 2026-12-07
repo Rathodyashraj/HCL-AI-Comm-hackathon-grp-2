@@ -6,6 +6,7 @@ import morgan from 'morgan';
 import { env } from './config/env.js';
 import { maskText } from './utils/mask.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
+import { authRouter } from './modules/auth/auth.routes.js';
 
 // Request log line with GSTIN/PAN/email/mobile masked in the URL.
 morgan.token('safe-url', (req) => maskText(req.originalUrl));
@@ -24,7 +25,7 @@ export function createApp() {
     res.json({ status: 'ok' });
   });
 
-  // Module routers are mounted here from Phase 2 onwards.
+  app.use('/api', authRouter);
 
   app.use(notFound);
   app.use(errorHandler);

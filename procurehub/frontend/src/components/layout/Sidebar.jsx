@@ -1,20 +1,21 @@
 import { NavLink } from 'react-router-dom';
-
-// Role-based links are added as each module is built.
-const links = [{ to: '/', label: 'Home' }];
+import { hasAnyRole, useAuth } from '../../context/AuthContext.jsx';
+import { NAV_ITEMS } from './navItems.js';
 
 export default function Sidebar() {
+  const { user } = useAuth();
+  const items = NAV_ITEMS.filter((item) => hasAnyRole(user, item.roles));
+
   return (
     <aside className="hidden w-56 shrink-0 border-r border-slate-200 bg-white md:block">
       <div className="px-5 py-4 text-lg font-semibold tracking-tight text-indigo-700">
         ProcureHub
       </div>
-      <nav aria-label="Main" className="px-2">
-        {links.map((link) => (
+      <nav aria-label="Main" className="space-y-1 px-2">
+        {items.map((item) => (
           <NavLink
-            key={link.to}
-            to={link.to}
-            end
+            key={item.to}
+            to={item.to}
             className={({ isActive }) =>
               `block rounded-md px-3 py-2 text-sm ${
                 isActive
@@ -23,7 +24,7 @@ export default function Sidebar() {
               }`
             }
           >
-            {link.label}
+            {item.label}
           </NavLink>
         ))}
       </nav>

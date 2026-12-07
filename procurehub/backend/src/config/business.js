@@ -12,6 +12,13 @@ export const business = Object.freeze({
   offContractApproverTitle: 'PROCUREMENT_MANAGER', // added to the route for off-contract lines
   approvalMatrixVersion: '2026.2',
 
+  auth: Object.freeze({
+    sessionHours: 8, // JWT and cookie lifetime
+    maxFailedLogins: 5, // failures before the account is locked
+    lockMinutes: 15,
+    bcryptCost: 12,
+  }),
+
   ai: Object.freeze({
     timeoutMs: 8000,
     requestsPerMinute: 20,

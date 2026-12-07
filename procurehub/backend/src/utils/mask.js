@@ -4,8 +4,9 @@
 const GSTIN = /\b(\d{2}[A-Z]{5})\d{4}([A-Z][1-9A-Z]Z[0-9A-Z])\b/g;
 const PAN = /\b([A-Z]{5})\d{4}([A-Z])\b/g;
 const EMAIL = /\b([A-Za-z0-9])[A-Za-z0-9._%+-]*@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b/g;
-// Indian mobile: optional +91 / 91 / 0 prefix, then 10 digits starting 6 to 9.
-const MOBILE = /(?<!\d)(?:\+?91[\s-]?|0)?[6-9]\d{5}(\d{4})(?!\d)/g;
+// Indian mobile: optional +91 / 91 / 0 prefix, then 10 digits starting 6 to 9,
+// optionally written as 5 + 5 digits ("98765 43210").
+const MOBILE = /(?<!\d)(?:\+?91[\s-]?|0)?[6-9]\d{4}[\s-]?\d(\d{4})(?!\d)/g;
 
 export function maskText(text) {
   if (typeof text !== 'string' || text.length === 0) return text;

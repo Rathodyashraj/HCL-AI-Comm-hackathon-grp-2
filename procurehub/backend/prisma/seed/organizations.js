@@ -1,4 +1,5 @@
 import bcrypt from 'bcryptjs';
+import { business } from '../../src/config/business.js';
 import { inr, ist } from './helpers.js';
 
 export const DEMO_PASSWORD = 'Demo@1234';
@@ -148,7 +149,7 @@ export async function seedOrganizations(db) {
   }
 
   // Same password for every demo account, so hash once.
-  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 12);
+  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, business.auth.bcryptCost);
   const users = {};
   let mobile = 9000000001;
   const create = async (org, u) => {

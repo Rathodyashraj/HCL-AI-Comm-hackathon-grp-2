@@ -25,8 +25,13 @@ export function errorHandler(err, _req, res, _next) {
       field: issue.path.join('.') || '(request)',
       message: issue.message,
     }));
-    const first = details[0];
-    return send(res, 400, ErrorCode.VALIDATION_ERROR, `${first.field}: ${first.message}`, details);
+    // The first message is shown as-is; details lets forms put each message on its field.
+    return send(res, 400, ErrorCode.VALIDATION_ERROR, details[0].message, details);
+  }
+
+  // Unique constraint hit by a race the service did not pre-check.
+  if (err?.code === 'P2002') {
+    return send(res, 409, ErrorCode.CONFLICT, 'This record already exists.');
   }
 
   // Errors raised by express.json()

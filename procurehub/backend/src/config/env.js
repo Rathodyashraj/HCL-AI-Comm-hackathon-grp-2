@@ -26,6 +26,9 @@ const envSchema = z.object({
       .regex(/^\d{4}-\d{2}-\d{2}$/, 'DEMO_TODAY must look like 2026-11-25')
       .optional(),
   ),
+  JWT_SECRET: z
+    .string()
+    .min(32, 'JWT_SECRET must be at least 32 characters (use a long random string)'),
   DATABASE_URL: postgresUrl,
   DATABASE_ADMIN_URL: postgresUrl,
   TEST_DATABASE_URL: optionalPostgresUrl,

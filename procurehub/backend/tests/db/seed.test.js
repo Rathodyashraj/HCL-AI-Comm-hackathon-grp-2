@@ -102,7 +102,15 @@ describe('seed data matches the brief', () => {
   });
 
   it('has the 9 demo accounts with password Demo@1234', async () => {
-    const users = await prismaAdmin.user.findMany();
+    // Other test files register extra companies, so count only the seeded demo domains.
+    const users = await prismaAdmin.user.findMany({
+      where: {
+        OR: [
+          { email: { endsWith: '@meridian-ind.example' } },
+          { email: { endsWith: '@zenith-tex.example' } },
+        ],
+      },
+    });
     expect(users).toHaveLength(9);
     const rohan = users.find((u) => u.email === 'rohan.mehta@meridian-ind.example');
     expect(await bcrypt.compare('Demo@1234', rohan.passwordHash)).toBe(true);
