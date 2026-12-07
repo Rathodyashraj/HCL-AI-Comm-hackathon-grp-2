@@ -28,5 +28,17 @@ export const business = Object.freeze({
     requestsPerMinute: 20, // per user, on the AI routes
     embeddingDimensions: 384,
     retrieval: Object.freeze({ topK: 5, highScore: 0.8, minScore: 0.65 }),
+    assistant: Object.freeze({
+      shortlistSize: 5, // contract items per need sent to the model to choose from
+      fallbackResults: 10, // catalogue results shown when the assistant falls back
+      maxNeeds: 8, // most separate items in one request
+      // Price limits: when no item is within the buyer's limit, the closest one is still
+      // recommended (flagged above the limit) if it is at most this much over (2%);
+      // otherwise it is reported as unmatched with a quote-request offer.
+      nearLimitBp: 200,
+      sessionTurns: 3, // earlier turns kept per chat session
+      sessionTtlMinutes: 30,
+      maxSessions: 1000, // in-memory cap; the oldest sessions are dropped first
+    }),
   }),
 });

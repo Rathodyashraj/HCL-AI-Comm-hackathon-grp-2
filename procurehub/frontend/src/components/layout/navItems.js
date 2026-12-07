@@ -2,6 +2,7 @@
 // An item is open to users with one of `roles`, or to approvers with one of `titles`.
 export const NAV_ITEMS = [
   { to: '/catalog', label: 'Catalogue', roles: ['BUYER'] },
+  { to: '/assistant', label: 'Buying assistant', roles: ['BUYER'] },
   { to: '/cart', label: 'Cart', roles: ['BUYER'] },
   { to: '/requisitions', label: 'Requisitions', roles: ['BUYER'] },
   { to: '/approvals', label: 'Approvals', roles: ['APPROVER', 'MANAGER'] },
