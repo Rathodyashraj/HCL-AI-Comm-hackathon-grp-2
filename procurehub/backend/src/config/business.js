@@ -1,0 +1,20 @@
+// Business rates and limits. Services read these; never hard-code them elsewhere.
+// The approval matrix itself lives in the approval_rules table (seeded, version 2026.2).
+
+export const business = Object.freeze({
+  gstRateBp: 1800, // GST 18%, in basis points
+  priceToleranceBp: 100, // three-way match: invoice price may be up to +1% over the PO
+  lowStockThreshold: 20, // IN_STOCK at 20 or more, LOW_STOCK 1 to 19
+  approvalDueHours: 48, // each approval step is due within 48 h
+  approvalReminderHours: 24, // reminder notification after 24 h
+  duplicateWindowDays: 30, // duplicate-order warning looks back 30 days
+  damageReportHours: 48, // damage must be reported within 48 h of receipt
+  offContractApproverTitle: 'PROCUREMENT_MANAGER', // added to the route for off-contract lines
+  approvalMatrixVersion: '2026.2',
+
+  ai: Object.freeze({
+    timeoutMs: 8000,
+    requestsPerMinute: 20,
+    retrieval: Object.freeze({ topK: 5, highScore: 0.8, minScore: 0.65 }),
+  }),
+});

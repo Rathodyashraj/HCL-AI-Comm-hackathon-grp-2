@@ -1,0 +1,690 @@
+// ProcureHub data model.
+// Rules: money is BigInt paise (INR x 100). Every business table carries organization_id,
+// which Postgres row-level security filters on (see sql/002_rls.sql).
+// Tables and columns are snake_case in the database (@map / @@map) so raw SQL stays readable.
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL") // app role, subject to RLS
+  directUrl  = env("DATABASE_ADMIN_URL") // owner role, used by migrations
+  extensions = [vector]
+}
+
+// ---------- Enums ----------
+
+enum OrgStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  REJECTED
+}
+
+enum CompanyType {
+  PRIVATE_LIMITED
+  PUBLIC_LIMITED
+  LLP
+  PARTNERSHIP
+  PROPRIETORSHIP
+  HUF
+  TRUST
+  GOVERNMENT
+}
+
+enum Role {
+  BUYER
+  APPROVER
+  FINANCE
+  MANAGER
+  ADMIN
+}
+
+enum ApproverTitle {
+  DEPT_HEAD
+  FINANCE_CONTROLLER
+  CFO
+  PROCUREMENT_MANAGER
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum CatalogItemStatus {
+  ACTIVE
+  DISCONTINUED
+}
+
+enum RequisitionStatus {
+  DRAFT
+  SUBMITTED
+  CHANGES_REQUESTED
+  APPROVED
+  REJECTED
+  ORDERED
+}
+
+enum StepStatus {
+  WAITING // earlier step not yet approved
+  OPEN // in the approver's inbox
+  APPROVED
+  REJECTED
+  SENT_BACK
+  CANCELED // a previous step rejected or sent back
+}
+
+enum PurchaseOrderStatus {
+  ISSUED
+  PARTLY_RECEIVED
+  RECEIVED
+  CLOSED
+  CANCELED
+}
+
+enum InvoiceStatus {
+  PENDING_MATCH
+  MATCHED
+  MATCHED_PARTIAL
+  ON_HOLD
+  RELEASED
+}
+
+enum DocumentStatus {
+  DRAFT
+  APPROVED
+  ARCHIVED
+}
+
+enum IndexStatus {
+  PENDING
+  INDEXED
+  FAILED
+}
+
+enum Audience {
+  BUYER
+  APPROVER
+  FINANCE
+  STAFF
+}
+
+enum AiModule {
+  ASSISTANT
+  KNOWLEDGE
+}
+
+enum Confidence {
+  HIGH
+  MEDIUM
+  LOW
+  NOT_FOUND
+}
+
+enum GstRegistryStatus {
+  ACTIVE
+  CANCELLED
+  SUSPENDED
+}
+
+// ---------- Companies and users ----------
+
+model Organization {
+  id               String      @id @default(uuid()) @db.Uuid
+  orgCode          String      @unique @map("org_code")
+  legalName        String      @map("legal_name")
+  companyType      CompanyType @map("company_type")
+  gstin            String      @unique
+  pan              String
+  state            String
+  address          String
+  status           OrgStatus   @default(PENDING_VERIFICATION)
+  verificationNote String?     @map("verification_note") // why it is still pending
+  verifiedAt       DateTime?   @map("verified_at")
+  paymentTermsDays Int         @map("payment_terms_days")
+  creditLimit      BigInt      @default(0) @map("credit_limit")
+  creditAvailable  BigInt      @default(0) @map("credit_available")
+  createdAt        DateTime    @default(now()) @map("created_at")
+  updatedAt        DateTime    @updatedAt @map("updated_at")
+
+  users              User[]
+  costCenters        CostCenter[]
+  contractPrices     ContractPrice[]
+  carts              Cart[]
+  cartItems          CartItem[]
+  requisitions       Requisition[]
+  requisitionLines   RequisitionLine[]
+  approvalRules      ApprovalRule[]
+  approvalSteps      ApprovalStep[]
+  purchaseOrders     PurchaseOrder[]
+  purchaseOrderLines PurchaseOrderLine[]
+  goodsReceipts      GoodsReceipt[]
+  goodsReceiptLines  GoodsReceiptLine[]
+  invoices           Invoice[]
+  invoiceLines       InvoiceLine[]
+  knowledgeDocuments KnowledgeDocument[]
+  documentChunks     DocumentChunk[]
+  aiInteractions     AiInteraction[]
+  notifications      Notification[]
+  auditLogs          AuditLog[]
+  counters           Counter[]
+
+  @@map("organizations")
+}
+
+model User {
+  id               String         @id @default(uuid()) @db.Uuid
+  organizationId   String         @map("organization_id") @db.Uuid
+  name             String
+  email            String         @unique // stored lower-case
+  mobile           String
+  passwordHash     String         @map("password_hash")
+  roles            Role[]
+  title            ApproverTitle?
+  status           UserStatus     @default(ACTIVE)
+  costCenterId     String?        @map("cost_center_id") @db.Uuid
+  failedLoginCount Int            @default(0) @map("failed_login_count")
+  lockedUntil      DateTime?      @map("locked_until")
+  lastLoginAt      DateTime?      @map("last_login_at")
+  createdAt        DateTime       @default(now()) @map("created_at")
+  updatedAt        DateTime       @updatedAt @map("updated_at")
+
+  organization      Organization    @relation(fields: [organizationId], references: [id])
+  costCenter        CostCenter?     @relation(fields: [costCenterId], references: [id])
+  cart              Cart?
+  requisitions      Requisition[]
+  approvalDecisions ApprovalStep[]
+  goodsReceipts     GoodsReceipt[]
+  releasedInvoices  Invoice[]
+  aiInteractions    AiInteraction[]
+  notifications     Notification[]
+  auditLogs         AuditLog[]
+
+  @@index([organizationId])
+  @@map("users")
+}
+
+model CostCenter {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  code           String
+  name           String
+  annualBudget   BigInt   @map("annual_budget")
+  spent          BigInt   @default(0) // includes committed POs
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  organization   Organization    @relation(fields: [organizationId], references: [id])
+  users          User[]
+  requisitions   Requisition[]
+  purchaseOrders PurchaseOrder[]
+
+  @@unique([organizationId, code])
+  @@map("cost_centers")
+}
+
+// Simulated GST registry used by the verification check. Not company data.
+model GstRegistryEntry {
+  gstin        String            @id
+  legalName    String            @map("legal_name")
+  state        String
+  status       GstRegistryStatus @default(ACTIVE)
+  registeredOn DateTime?         @map("registered_on") @db.Date
+
+  @@map("gst_registry_entries")
+}
+
+// ---------- Catalogue and pricing ----------
+
+model Supplier {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  gstin        String   @unique
+  state        String
+  email        String
+  leadTimeDays Int      @map("lead_time_days")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  catalogItems   CatalogItem[]
+  purchaseOrders PurchaseOrder[]
+  invoices       Invoice[]
+
+  @@map("suppliers")
+}
+
+// Shared by all companies. What a company pays comes from ContractPrice.
+model CatalogItem {
+  id             String            @id @default(uuid()) @db.Uuid
+  sku            String            @unique
+  name           String
+  category       String
+  description    String
+  unit           String            @default("each")
+  specifications Json
+  listPrice      BigInt            @map("list_price")
+  stock          Int
+  leadTimeDays   Int               @map("lead_time_days")
+  supplierId     String            @map("supplier_id") @db.Uuid
+  datasheetDocId String?           @map("datasheet_doc_id") @db.Uuid
+  status         CatalogItemStatus @default(ACTIVE)
+  createdAt      DateTime          @default(now()) @map("created_at")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
+
+  supplier           Supplier            @relation(fields: [supplierId], references: [id])
+  datasheet          KnowledgeDocument?  @relation(fields: [datasheetDocId], references: [id], onDelete: SetNull)
+  contractPrices     ContractPrice[]
+  cartItems          CartItem[]
+  requisitionLines   RequisitionLine[]
+  purchaseOrderLines PurchaseOrderLine[]
+  invoiceLines       InvoiceLine[]
+
+  @@index([category])
+  @@map("catalog_items")
+}
+
+// One row per volume tier. No row for a company and SKU means off-contract.
+model ContractPrice {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  sku            String
+  minQty         Int       @map("min_qty")
+  unitPrice      BigInt    @map("unit_price")
+  validFrom      DateTime  @map("valid_from") @db.Date
+  validTo        DateTime? @map("valid_to") @db.Date
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  item         CatalogItem  @relation(fields: [sku], references: [sku])
+
+  @@unique([organizationId, sku, minQty])
+  @@map("contract_prices")
+}
+
+// ---------- Cart and requisitions ----------
+
+model Cart {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  userId         String   @unique @map("user_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  user         User         @relation(fields: [userId], references: [id])
+  items        CartItem[]
+
+  @@map("carts")
+}
+
+// Only SKU and quantity are stored: prices are always read fresh.
+model CartItem {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  cartId         String   @map("cart_id") @db.Uuid
+  sku            String
+  quantity       Int
+  addedAt        DateTime @default(now()) @map("added_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  cart         Cart         @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  item         CatalogItem  @relation(fields: [sku], references: [sku])
+
+  @@unique([cartId, sku])
+  @@map("cart_items")
+}
+
+model Requisition {
+  id                  String            @id @default(uuid()) @db.Uuid
+  organizationId      String            @map("organization_id") @db.Uuid
+  reqNo               String            @map("req_no")
+  requesterId         String            @map("requester_id") @db.Uuid
+  costCenterId        String            @map("cost_center_id") @db.Uuid
+  deliveryLocation    String            @map("delivery_location")
+  requiredBy          DateTime          @map("required_by") @db.Date
+  justification       String
+  status              RequisitionStatus @default(DRAFT)
+  subtotal            BigInt
+  gst                 BigInt
+  total               BigInt
+  hasOffContract      Boolean           @default(false) @map("has_off_contract")
+  approvalRuleVersion String?           @map("approval_rule_version")
+  autoApproved        Boolean           @default(false) @map("auto_approved")
+  submittedAt         DateTime?         @map("submitted_at")
+  decidedAt           DateTime?         @map("decided_at")
+  createdAt           DateTime          @default(now()) @map("created_at")
+  updatedAt           DateTime          @updatedAt @map("updated_at")
+
+  organization   Organization      @relation(fields: [organizationId], references: [id])
+  requester      User              @relation(fields: [requesterId], references: [id])
+  costCenter     CostCenter        @relation(fields: [costCenterId], references: [id])
+  lines          RequisitionLine[]
+  approvalSteps  ApprovalStep[]
+  purchaseOrders PurchaseOrder[]
+
+  @@unique([organizationId, reqNo])
+  @@index([organizationId, status])
+  @@map("requisitions")
+}
+
+model RequisitionLine {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  requisitionId  String    @map("requisition_id") @db.Uuid
+  lineNo         Int       @map("line_no")
+  sku            String
+  productName    String    @map("product_name")
+  quantity       Int
+  unitPrice      BigInt    @map("unit_price")
+  listUnitPrice  BigInt    @map("list_unit_price") // for "savings vs list"
+  lineTotal      BigInt    @map("line_total")
+  onContract     Boolean   @default(true) @map("on_contract")
+  shipNowQty     Int       @map("ship_now_qty")
+  shipLaterQty   Int       @default(0) @map("ship_later_qty")
+  laterDate      DateTime? @map("later_date") @db.Date
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  requisition  Requisition  @relation(fields: [requisitionId], references: [id], onDelete: Cascade)
+  item         CatalogItem  @relation(fields: [sku], references: [sku])
+
+  @@unique([requisitionId, lineNo])
+  @@map("requisition_lines")
+}
+
+// ---------- Approvals ----------
+
+// Approval matrix rows (version 2026.2). Values exclude GST. maxValue null = no upper limit.
+model ApprovalRule {
+  id             String          @id @default(uuid()) @db.Uuid
+  organizationId String          @map("organization_id") @db.Uuid
+  version        String
+  minValue       BigInt          @map("min_value") // inclusive, paise
+  maxValue       BigInt?         @map("max_value") // inclusive, paise
+  approverTitles ApproverTitle[] @map("approver_titles")
+  autoApprove    Boolean         @default(false) @map("auto_approve")
+  active         Boolean         @default(true)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId, active])
+  @@map("approval_rules")
+}
+
+model ApprovalStep {
+  id             String        @id @default(uuid()) @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  requisitionId  String        @map("requisition_id") @db.Uuid
+  stepNo         Int           @map("step_no")
+  approverTitle  ApproverTitle @map("approver_title")
+  approverId     String?       @map("approver_id") @db.Uuid // who decided
+  status         StepStatus    @default(WAITING)
+  comment        String?
+  openedAt       DateTime?     @map("opened_at")
+  dueAt          DateTime?     @map("due_at")
+  remindedAt     DateTime?     @map("reminded_at")
+  overdue        Boolean       @default(false)
+  decidedAt      DateTime?     @map("decided_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  requisition  Requisition  @relation(fields: [requisitionId], references: [id], onDelete: Cascade)
+  approver     User?        @relation(fields: [approverId], references: [id])
+
+  @@unique([requisitionId, stepNo])
+  @@index([organizationId, status, approverTitle])
+  @@map("approval_steps")
+}
+
+// ---------- Purchase orders and goods receipts ----------
+
+model PurchaseOrder {
+  id               String              @id @default(uuid()) @db.Uuid
+  organizationId   String              @map("organization_id") @db.Uuid
+  poNo             String              @map("po_no")
+  requisitionId    String              @map("requisition_id") @db.Uuid
+  supplierId       String              @map("supplier_id") @db.Uuid
+  costCenterId     String              @map("cost_center_id") @db.Uuid
+  deliveryLocation String              @map("delivery_location")
+  status           PurchaseOrderStatus @default(ISSUED)
+  issuedAt         DateTime            @map("issued_at")
+  paymentTermsDays Int                 @map("payment_terms_days")
+  subtotal         BigInt
+  gst              BigInt
+  total            BigInt
+
+  organization  Organization        @relation(fields: [organizationId], references: [id])
+  requisition   Requisition         @relation(fields: [requisitionId], references: [id])
+  supplier      Supplier            @relation(fields: [supplierId], references: [id])
+  costCenter    CostCenter          @relation(fields: [costCenterId], references: [id])
+  lines         PurchaseOrderLine[]
+  goodsReceipts GoodsReceipt[]
+  invoices      Invoice[]
+
+  @@unique([organizationId, poNo])
+  @@index([organizationId, status])
+  @@map("purchase_orders")
+}
+
+// Issued lines never change except qtyReceived and revisedDate.
+model PurchaseOrderLine {
+  id              String    @id @default(uuid()) @db.Uuid
+  organizationId  String    @map("organization_id") @db.Uuid
+  purchaseOrderId String    @map("purchase_order_id") @db.Uuid
+  lineNo          Int       @map("line_no")
+  sku             String
+  productName     String    @map("product_name")
+  qtyOrdered      Int       @map("qty_ordered")
+  qtyReceived     Int       @default(0) @map("qty_received")
+  unitPrice       BigInt    @map("unit_price")
+  lineTotal       BigInt    @map("line_total")
+  promisedDate    DateTime  @map("promised_date") @db.Date
+  revisedDate     DateTime? @map("revised_date") @db.Date
+
+  organization      Organization       @relation(fields: [organizationId], references: [id])
+  purchaseOrder     PurchaseOrder      @relation(fields: [purchaseOrderId], references: [id])
+  item              CatalogItem        @relation(fields: [sku], references: [sku])
+  goodsReceiptLines GoodsReceiptLine[]
+  invoiceLines      InvoiceLine[]
+
+  @@unique([purchaseOrderId, lineNo])
+  @@map("purchase_order_lines")
+}
+
+model GoodsReceipt {
+  id              String   @id @default(uuid()) @db.Uuid
+  organizationId  String   @map("organization_id") @db.Uuid
+  grnNo           String   @map("grn_no")
+  purchaseOrderId String   @map("purchase_order_id") @db.Uuid
+  receivedAt      DateTime @map("received_at")
+  receivedById    String   @map("received_by_id") @db.Uuid
+  note            String?
+
+  organization  Organization       @relation(fields: [organizationId], references: [id])
+  purchaseOrder PurchaseOrder      @relation(fields: [purchaseOrderId], references: [id])
+  receivedBy    User               @relation(fields: [receivedById], references: [id])
+  lines         GoodsReceiptLine[]
+
+  @@unique([organizationId, grnNo])
+  @@map("goods_receipts")
+}
+
+model GoodsReceiptLine {
+  id                  String @id @default(uuid()) @db.Uuid
+  organizationId      String @map("organization_id") @db.Uuid
+  goodsReceiptId      String @map("goods_receipt_id") @db.Uuid
+  purchaseOrderLineId String @map("purchase_order_line_id") @db.Uuid
+  qtyReceived         Int    @map("qty_received")
+  qtyDamaged          Int    @default(0) @map("qty_damaged")
+
+  organization      Organization      @relation(fields: [organizationId], references: [id])
+  goodsReceipt      GoodsReceipt      @relation(fields: [goodsReceiptId], references: [id], onDelete: Cascade)
+  purchaseOrderLine PurchaseOrderLine @relation(fields: [purchaseOrderLineId], references: [id])
+
+  @@map("goods_receipt_lines")
+}
+
+// ---------- Invoices ----------
+
+model Invoice {
+  id              String        @id @default(uuid()) @db.Uuid
+  organizationId  String        @map("organization_id") @db.Uuid
+  invoiceNo       String        @map("invoice_no")
+  purchaseOrderId String        @map("purchase_order_id") @db.Uuid
+  supplierId      String        @map("supplier_id") @db.Uuid
+  issueDate       DateTime      @map("issue_date") @db.Date
+  dueDate         DateTime      @map("due_date") @db.Date
+  subtotal        BigInt
+  gst             BigInt
+  amount          BigInt // total including GST
+  status          InvoiceStatus @default(PENDING_MATCH)
+  varianceBp      Int?          @map("variance_bp") // price variance in basis points, 200 = +2.00%
+  holdReason      String?       @map("hold_reason")
+  resolution      Json? // { action, note, by, at } history of hold actions
+  releasedAt      DateTime?     @map("released_at")
+  releasedById    String?       @map("released_by_id") @db.Uuid
+  createdAt       DateTime      @default(now()) @map("created_at")
+
+  organization  Organization  @relation(fields: [organizationId], references: [id])
+  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id])
+  supplier      Supplier      @relation(fields: [supplierId], references: [id])
+  releasedBy    User?         @relation(fields: [releasedById], references: [id])
+  lines         InvoiceLine[]
+
+  @@unique([organizationId, supplierId, invoiceNo])
+  @@index([organizationId, status])
+  @@map("invoices")
+}
+
+model InvoiceLine {
+  id                  String @id @default(uuid()) @db.Uuid
+  organizationId      String @map("organization_id") @db.Uuid
+  invoiceId           String @map("invoice_id") @db.Uuid
+  purchaseOrderLineId String @map("purchase_order_line_id") @db.Uuid
+  sku                 String
+  quantity            Int
+  unitPrice           BigInt @map("unit_price")
+  lineTotal           BigInt @map("line_total")
+
+  organization      Organization      @relation(fields: [organizationId], references: [id])
+  invoice           Invoice           @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  purchaseOrderLine PurchaseOrderLine @relation(fields: [purchaseOrderLineId], references: [id])
+  item              CatalogItem       @relation(fields: [sku], references: [sku])
+
+  @@map("invoice_lines")
+}
+
+// ---------- Knowledge base (AI-B) ----------
+
+// organizationId null = applies to every company. One row per version.
+model KnowledgeDocument {
+  id             String         @id @default(uuid()) @db.Uuid
+  organizationId String?        @map("organization_id") @db.Uuid
+  title          String
+  docType        String         @map("doc_type")
+  version        String
+  effectiveDate  DateTime       @map("effective_date") @db.Date
+  expiryDate     DateTime?      @map("expiry_date") @db.Date
+  audience       Audience[]
+  status         DocumentStatus @default(DRAFT)
+  sourceFile     String         @map("source_file")
+  indexStatus    IndexStatus    @default(PENDING) @map("index_status")
+  indexedAt      DateTime?      @map("indexed_at")
+  indexError     String?        @map("index_error")
+  createdAt      DateTime       @default(now()) @map("created_at")
+
+  organization Organization?   @relation(fields: [organizationId], references: [id])
+  chunks       DocumentChunk[]
+  catalogItems CatalogItem[]
+
+  @@index([organizationId, status])
+  @@map("knowledge_documents")
+}
+
+// Embedding is written with raw SQL (Prisma cannot write vector columns). HNSW index in sql/002_rls.sql.
+model DocumentChunk {
+  id             String                      @id @default(uuid()) @db.Uuid
+  organizationId String?                     @map("organization_id") @db.Uuid // copied from the document
+  documentId     String                      @map("document_id") @db.Uuid
+  chunkNo        Int                         @map("chunk_no")
+  section        String
+  chunkText      String                      @map("chunk_text")
+  tokenCount     Int                         @map("token_count")
+  embedding      Unsupported("vector(384)")?
+
+  organization Organization?     @relation(fields: [organizationId], references: [id])
+  document     KnowledgeDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, chunkNo])
+  @@map("document_chunks")
+}
+
+// ---------- Logs, notifications, counters ----------
+
+model AiInteraction {
+  id             String      @id @default(uuid()) @db.Uuid
+  organizationId String      @map("organization_id") @db.Uuid
+  userId         String      @map("user_id") @db.Uuid
+  module         AiModule
+  questionMasked String      @map("question_masked")
+  responseJson   Json?       @map("response_json")
+  sources        Json?
+  confidence     Confidence?
+  latencyMs      Int?        @map("latency_ms")
+  fallbackUsed   Boolean     @default(false) @map("fallback_used")
+  createdAt      DateTime    @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  user         User         @relation(fields: [userId], references: [id])
+
+  @@index([organizationId, module, createdAt])
+  @@map("ai_interactions")
+}
+
+model Notification {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  type           String // e.g. APPROVAL_REQUESTED, APPROVAL_REMINDER, REQUISITION_REJECTED
+  message        String
+  link           String?
+  readAt         DateTime? @map("read_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  user         User         @relation(fields: [userId], references: [id])
+
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+// Insert-only: the app role has no UPDATE or DELETE on this table (sql/002_rls.sql).
+model AuditLog {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  actorId        String?  @map("actor_id") @db.Uuid // null = system (cron, seed)
+  action         String // e.g. REQUISITION_SUBMITTED, PO_ISSUED
+  entity         String
+  entityId       String   @map("entity_id")
+  details        Json?
+  at             DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  actor        User?        @relation(fields: [actorId], references: [id])
+
+  @@index([organizationId, entity, entityId])
+  @@map("audit_logs")
+}
+
+// Document numbers per company: REQ-2026-0457, PO-MI-26-00794, GRN-26-0211.
+model Counter {
+  id             String @id @default(uuid()) @db.Uuid
+  organizationId String @map("organization_id") @db.Uuid
+  key            String // REQ, PO, GRN
+  year           Int
+  nextValue      Int    @map("next_value")
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@unique([organizationId, key, year])
+  @@map("counters")
+}
